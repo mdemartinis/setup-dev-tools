@@ -1,0 +1,38 @@
+---
+- name: Setup development tools (modular)
+  hosts: localhost
+  become: yes
+  vars:
+    tf_hashicorp_gpg_url: https://apt.releases.hashicorp.com/gpg
+    tf_hashicorp_keyring_path: /usr/share/keyrings/hashicorp-archive-keyring.gpg
+    docker_gpg_url: https://download.docker.com/linux/ubuntu/gpg
+    docker_keyring_path: /etc/apt/keyrings/docker.gpg
+    nodejs_version: "24"
+    nodesource_keyring_path: /etc/apt/keyrings/nodesource.gpg
+    kubectl_version: latest
+    gcm_version: latest
+    tool_tasks:
+      docker: "{{ playbook_dir }}/tasks/docker.yml"
+      doppler: "{{ playbook_dir }}/tasks/doppler.yml"
+      git-tools: "{{ playbook_dir }}/tasks/git-tools.yml"
+      aws-cli: "{{ playbook_dir }}/tasks/aws-cli.yml"
+      terraform: "{{ playbook_dir }}/tasks/terraform.yml"
+      nodejs: "{{ playbook_dir }}/tasks/nodejs.yml"
+      kubectl: "{{ playbook_dir }}/tasks/kubectl.yml"
+    selected_tools: "{{ install_tools | default(tool_tasks.keys() | list, true) }}"
+
+  tasks:
+    - name: Show selected tools
+      ansible.builtin.debug:
+        msg: "Installing tools: {{ selected_tools | join(', ') }}"
+
+    - name: Run common system preparation
+      ansible.builtin.import_tasks: "{{ playbook_dir }}/tasks/common.yml"
+
+    - name: Install requested tool tasks
+      ansible.builtin.include_tasks: "{{ item.value }}"
+      loop: "{{ tool_tasks | dict2items }}"
+      when: item.key in selected_tools
+      loop_control:
+        label: "{{ item.key }}"
+

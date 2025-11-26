@@ -1,0 +1,77 @@
+---
+- name: Remove old Docker versions (if present)
+  ansible.builtin.apt:
+    name:
+      - docker
+      - docker-engine
+      - docker.io
+      - containerd
+      - runc
+    state: absent
+  ignore_errors: true
+
+- name: Check Docker keyring
+  ansible.builtin.stat:
+    path: "{{ docker_keyring_path }}"
+  register: docker_keyring_stat
+
+- name: Download Docker GPG key
+  ansible.builtin.get_url:
+    url: "{{ docker_gpg_url }}"
+    dest: /tmp/docker.gpg
+    mode: '0644'
+  when: not docker_keyring_stat.stat.exists
+
+- name: Dearmor Docker GPG key to keyrings directory
+  ansible.builtin.command: >
+    gpg --dearmor -o {{ docker_keyring_path }} /tmp/docker.gpg
+  args:
+    creates: "{{ docker_keyring_path }}"
+  when: not docker_keyring_stat.stat.exists
+
+- name: Add Docker apt repository
+  ansible.builtin.apt_repository:
+    repo: "deb [arch=amd64 signed-by={{ docker_keyring_path }}] https://download.docker.com/linux/ubuntu {{ ansible_lsb.codename }} stable"
+    state: present
+    filename: docker
+
+- name: Install Docker Engine and Compose plugin
+  ansible.builtin.apt:
+    name:
+      - docker-ce
+      - docker-ce-cli
+      - containerd.io
+      - docker-buildx-plugin
+      - docker-compose-plugin
+    state: present
+    update_cache: yes
+
+- name: Enable and start Docker service
+  ansible.builtin.service:
+    name: docker
+    state: started
+    enabled: yes
+
+- name: Add current user to docker group
+  ansible.builtin.user:
+    name: "{{ ansible_env.SUDO_USER | default(ansible_user_id) }}"
+    groups: docker
+    append: yes
+  when: ansible_env.SUDO_USER is defined or ansible_user_id is defined
+
+- name: Verify Docker installation
+  ansible.builtin.command: docker --version
+  register: docker_version
+  changed_when: false
+
+- name: Verify Docker Compose plugin installation
+  ansible.builtin.command: docker compose version
+  register: docker_compose_version
+  changed_when: false
+
+- name: Display Docker installation status
+  ansible.builtin.debug:
+    msg:
+      - "Docker installed: {{ docker_version.stdout | default('unknown') }}"
+      - "Docker Compose installed: {{ docker_compose_version.stdout | default('unknown') }}"
+
