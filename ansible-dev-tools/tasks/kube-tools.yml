@@ -1,5 +1,5 @@
 ---
-- name: Resolve latest kube-tools release
+- name: "[kube-tools] Resolve latest kube-tools release"
   ansible.builtin.uri:
     url: https://api.github.com/repos/ahmetb/kubectx/releases/latest
     headers:
@@ -10,29 +10,29 @@
   changed_when: false
   when: (kube_tools_version | lower) == 'latest'
 
-- name: Determine kube-tools release tag (latest)
+- name: "[kube-tools] Determine kube-tools release tag (latest)"
   ansible.builtin.set_fact:
     kube_tools_version_raw: "{{ kube_tools_latest_release.json.tag_name }}"
   when: (kube_tools_version | lower) == 'latest'
 
-- name: Determine kube-tools release tag (explicit)
+- name: "[kube-tools] Determine kube-tools release tag (explicit)"
   ansible.builtin.set_fact:
     kube_tools_version_raw: "{{ kube_tools_version }}"
   when: (kube_tools_version | lower) != 'latest'
 
-- name: Normalize kube-tools release tag
+- name: "[kube-tools] Normalize kube-tools release tag"
   ansible.builtin.set_fact:
     kube_tools_version_tag: >-
       {{ kube_tools_version_raw if (kube_tools_version_raw | regex_search('^v')) else 'v' ~ kube_tools_version_raw }}
     kube_tools_version_number: "{{ (kube_tools_version_raw | regex_replace('^v', '')) }}"
 
-- name: Detect kubectx version
+- name: "[kube-tools] Detect kubectx version"
   ansible.builtin.command: kubectx --version
   register: kubectx_current_version_cmd
   changed_when: false
   failed_when: false
 
-- name: Parse kubectx version number
+- name: "[kube-tools] Parse kubectx version number"
   vars:
     kubectx_version_match: "{{ kubectx_current_version_cmd.stdout | regex_search('[0-9]+\\.[0-9]+\\.[0-9]+') }}"
   ansible.builtin.set_fact:
@@ -41,13 +41,13 @@
     - kubectx_current_version_cmd.rc == 0
     - kubectx_version_match is not none
 
-- name: Detect kubens version
+- name: "[kube-tools] Detect kubens version"
   ansible.builtin.command: kubens --version
   register: kubens_current_version_cmd
   changed_when: false
   failed_when: false
 
-- name: Parse kubens version number
+- name: "[kube-tools] Parse kubens version number"
   vars:
     kubens_version_match: "{{ kubens_current_version_cmd.stdout | regex_search('[0-9]+\\.[0-9]+\\.[0-9]+') }}"
   ansible.builtin.set_fact:
@@ -56,7 +56,7 @@
     - kubens_current_version_cmd.rc == 0
     - kubens_version_match is not none
 
-- name: Determine if kube-tools install is required
+- name: "[kube-tools] Determine if kube-tools install is required"
   ansible.builtin.set_fact:
     kube_tools_install_required: >-
       {{ kubectx_current_version_number is not defined
@@ -64,7 +64,7 @@
          or kubectx_current_version_number != kube_tools_version_number
          or kubens_current_version_number != kube_tools_version_number }}
 
-- name: Build kube-tools download metadata
+- name: "[kube-tools] Build kube-tools download metadata"
   ansible.builtin.set_fact:
     kube_tools_tmp_dir: "/tmp/kube-tools-{{ kube_tools_version_tag | regex_replace('[^0-9A-Za-z._-]', '_') }}"
     kubectx_archive_name_value: "kubectx_{{ kube_tools_version_tag }}_linux_x86_64.tar.gz"
@@ -73,7 +73,7 @@
     kubens_download_url_value: "https://github.com/ahmetb/kubectx/releases/download/{{ kube_tools_version_tag }}/kubens_{{ kube_tools_version_tag }}_linux_x86_64.tar.gz"
   when: kube_tools_install_required | default(true)
 
-- name: Shortcut download metadata vars
+- name: "[kube-tools] Shortcut download metadata vars"
   ansible.builtin.set_fact:
     kubectx_archive_name: "{{ kubectx_archive_name_value }}"
     kubens_archive_name: "{{ kubens_archive_name_value }}"
@@ -81,14 +81,14 @@
     kubens_download_url: "{{ kubens_download_url_value }}"
   when: kube_tools_install_required | default(true)
 
-- name: Prepare kube-tools temp directory
+- name: "[kube-tools] Prepare kube-tools temp directory"
   ansible.builtin.file:
     path: "{{ kube_tools_tmp_dir }}"
     state: directory
     mode: '0755'
   when: kube_tools_install_required | default(true)
 
-- name: Download kube-tools archives
+- name: "[kube-tools] Download kube-tools archives"
   ansible.builtin.get_url:
     url: "{{ item.url }}"
     dest: "{{ kube_tools_tmp_dir }}/{{ item.name }}"
@@ -98,7 +98,7 @@
     - { name: "{{ kubens_archive_name }}", url: "{{ kubens_download_url }}" }
   when: kube_tools_install_required | default(true)
 
-- name: Extract kube-tools archives
+- name: "[kube-tools] Extract kube-tools archives"
   ansible.builtin.unarchive:
     src: "{{ kube_tools_tmp_dir }}/{{ item }}"
     dest: "{{ kube_tools_tmp_dir }}"
@@ -108,25 +108,25 @@
     - "{{ kubens_archive_name }}"
   when: kube_tools_install_required | default(true)
 
-- name: Install kubectx binary
+- name: "[kube-tools] Install kubectx binary"
   ansible.builtin.command: install -o root -g root -m 0755 {{ kube_tools_tmp_dir }}/kubectx /usr/local/bin/kubectx
   when: kube_tools_install_required | default(true)
 
-- name: Install kubens binary
+- name: "[kube-tools] Install kubens binary"
   ansible.builtin.command: install -o root -g root -m 0755 {{ kube_tools_tmp_dir }}/kubens /usr/local/bin/kubens
   when: kube_tools_install_required | default(true)
 
-- name: Verify kubectx installation
+- name: "[kube-tools] Verify kubectx installation"
   ansible.builtin.command: kubectx --version
   register: kubectx_verify
   changed_when: false
 
-- name: Verify kubens installation
+- name: "[kube-tools] Verify kubens installation"
   ansible.builtin.command: kubens --version
   register: kubens_verify
   changed_when: false
 
-- name: Display kube-tools status
+- name: "[kube-tools] Display kube-tools status"
   ansible.builtin.debug:
     msg:
       - "kubectx installed: {{ kubectx_verify.stdout | default('unknown') }}"

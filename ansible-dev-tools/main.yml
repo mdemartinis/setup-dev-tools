@@ -30,14 +30,14 @@
       }}
 
   tasks:
-    - name: Show selected tools
+    - name: "[main] Show selected tools"
       ansible.builtin.debug:
         msg: "Installing tools: {{ selected_tools | join(', ') }}"
 
-    - name: Run common system preparation
+    - name: "[main] Run common system preparation"
       ansible.builtin.import_tasks: "{{ playbook_dir }}/tasks/common.yml"
 
-    - name: Install requested tool tasks
+    - name: "[main] Install requested tool tasks"
       ansible.builtin.include_tasks: "{{ item.value }}"
       loop: "{{ tool_tasks | dict2items }}"
       when: item.key in selected_tools

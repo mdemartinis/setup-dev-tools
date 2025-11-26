@@ -1,10 +1,10 @@
 ---
-- name: Update apt cache and upgrade packages
+- name: "[common] Update apt cache and upgrade packages"
   ansible.builtin.apt:
     update_cache: yes
     upgrade: dist
 
-- name: Ensure required packages are installed
+- name: "[common] Ensure required packages are installed"
   ansible.builtin.apt:
     name:
       - git
@@ -16,7 +16,7 @@
       - software-properties-common
     state: present
 
-- name: Ensure keyrings directory exists
+- name: "[common] Ensure keyrings directory exists"
   ansible.builtin.file:
     path: /etc/apt/keyrings
     state: directory

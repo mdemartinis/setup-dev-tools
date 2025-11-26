@@ -1,41 +1,41 @@
 ---
-- name: Check HashiCorp keyring
+- name: "[terraform] Check HashiCorp keyring"
   ansible.builtin.stat:
     path: "{{ tf_hashicorp_keyring_path }}"
   register: tf_keyring_stat
 
-- name: Download HashiCorp GPG key
+- name: "[terraform] Download HashiCorp GPG key"
   ansible.builtin.get_url:
     url: "{{ tf_hashicorp_gpg_url }}"
     dest: /tmp/hashicorp.gpg
     mode: '0644'
   when: not tf_keyring_stat.stat.exists
 
-- name: Dearmor the HashiCorp GPG key
+- name: "[terraform] Dearmor the HashiCorp GPG key"
   ansible.builtin.command: >
     gpg --dearmor -o {{ tf_hashicorp_keyring_path }} /tmp/hashicorp.gpg
   args:
     creates: "{{ tf_hashicorp_keyring_path }}"
   when: not tf_keyring_stat.stat.exists
 
-- name: Add HashiCorp apt repository
+- name: "[terraform] Add HashiCorp apt repository"
   ansible.builtin.apt_repository:
     repo: "deb [signed-by={{ tf_hashicorp_keyring_path }}] https://apt.releases.hashicorp.com {{ ansible_lsb.codename }} main"
     state: present
     filename: hashicorp
 
-- name: Install Terraform
+- name: "[terraform] Install Terraform"
   ansible.builtin.apt:
     name: terraform
     state: present
     update_cache: yes
 
-- name: Verify Terraform installation
+- name: "[terraform] Verify Terraform installation"
   ansible.builtin.command: terraform version
   register: tf_installed_version
   changed_when: false
 
-- name: Display Terraform installation status
+- name: "[terraform] Display Terraform installation status"
   ansible.builtin.debug:
     msg: "Terraform installed: {{ tf_installed_version.stdout | default('unknown') }}"
 

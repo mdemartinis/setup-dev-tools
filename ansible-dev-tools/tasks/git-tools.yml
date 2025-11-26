@@ -1,12 +1,12 @@
 ---
-- name: Configure git to use secretservice as credential store
+- name: "[git-tools] Configure git to use secretservice as credential store"
   ansible.builtin.git_config:
     name: credential.credentialStore
     scope: global
     value: secretservice
   become: false
 
-- name: Resolve latest Git Credential Manager release
+- name: "[git-tools] Resolve latest Git Credential Manager release"
   ansible.builtin.uri:
     url: https://api.github.com/repos/git-ecosystem/git-credential-manager/releases/latest
     headers:
@@ -17,36 +17,36 @@
   changed_when: false
   when: (gcm_version | lower) == 'latest'
 
-- name: Determine Git Credential Manager release tag (latest)
+- name: "[git-tools] Determine Git Credential Manager release tag (latest)"
   ansible.builtin.set_fact:
     gcm_version_raw: "{{ gcm_latest_release.json.tag_name }}"
   when: (gcm_version | lower) == 'latest'
 
-- name: Determine Git Credential Manager release tag (explicit)
+- name: "[git-tools] Determine Git Credential Manager release tag (explicit)"
   ansible.builtin.set_fact:
     gcm_version_raw: "{{ gcm_version }}"
   when: (gcm_version | lower) != 'latest'
 
-- name: Normalize Git Credential Manager release tag
+- name: "[git-tools] Normalize Git Credential Manager release tag"
   ansible.builtin.set_fact:
     gcm_version_tag: >-
       {{ gcm_version_raw if (gcm_version_raw | regex_search('^v')) else 'v' ~ gcm_version_raw }}
 
-- name: Build Git Credential Manager download metadata
+- name: "[git-tools] Build Git Credential Manager download metadata"
   ansible.builtin.set_fact:
     gcm_version_number: "{{ gcm_version_tag | regex_replace('^v', '') }}"
     gcm_package_name: "gcm-linux_amd64.{{ gcm_version_tag | regex_replace('^v', '') }}.deb"
     gcm_download_url: "https://github.com/git-ecosystem/git-credential-manager/releases/download/{{ gcm_version_tag }}/gcm-linux_amd64.{{ gcm_version_tag | regex_replace('^v', '') }}.deb"
     gcm_package_path: "/tmp/gcm-linux_amd64.{{ gcm_version_tag | regex_replace('^v', '') }}.deb"
 
-- name: Detect installed Git Credential Manager version
+- name: "[git-tools] Detect installed Git Credential Manager version"
   ansible.builtin.command: git-credential-manager --version
   register: gcm_current_version_cmd
   changed_when: false
   failed_when: false
   become: false
 
-- name: Parse installed Git Credential Manager version
+- name: "[git-tools] Parse installed Git Credential Manager version"
   vars:
     gcm_version_match: "{{ gcm_current_version_cmd.stdout | regex_search('[0-9]+\\.[0-9]+\\.[0-9]+') }}"
   ansible.builtin.set_fact:
@@ -55,23 +55,23 @@
     - gcm_current_version_cmd.rc == 0
     - gcm_version_match is not none
 
-- name: Determine if Git Credential Manager install is required
+- name: "[git-tools] Determine if Git Credential Manager install is required"
   ansible.builtin.set_fact:
     gcm_install_required: "{{ gcm_current_version_number is not defined or gcm_current_version_number != gcm_version_number }}"
 
-- name: Download Git Credential Manager package
+- name: "[git-tools] Download Git Credential Manager package"
   ansible.builtin.get_url:
     url: "{{ gcm_download_url }}"
     dest: "{{ gcm_package_path }}"
     mode: '0644'
   when: gcm_install_required | default(true)
 
-- name: Install Git Credential Manager
+- name: "[git-tools] Install Git Credential Manager"
   ansible.builtin.apt:
     deb: "{{ gcm_package_path }}"
   when: gcm_install_required | default(true)
 
-- name: Run git-credential-manager configure
+- name: "[git-tools] Run git-credential-manager configure"
   ansible.builtin.command: git-credential-manager configure
   become: false
   when: gcm_install_required | default(true)

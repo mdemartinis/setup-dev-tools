@@ -1,15 +1,15 @@
 ---
-- name: Install Doppler CLI
+- name: "[doppler] Install Doppler CLI"
   ansible.builtin.shell: curl -Ls https://cli.doppler.com/install.sh | sh
   args:
     creates: /usr/local/bin/doppler
 
-- name: Verify Doppler installation
+- name: "[doppler] Verify Doppler installation"
   ansible.builtin.command: doppler --version
   register: doppler_version
   changed_when: false
 
-- name: Display Doppler installation status
+- name: "[doppler] Display Doppler installation status"
   ansible.builtin.debug:
     msg: "Doppler installed: {{ doppler_version.stdout | default('unknown') }}"
 
