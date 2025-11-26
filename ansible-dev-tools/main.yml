@@ -11,6 +11,7 @@
     nodesource_keyring_path: /etc/apt/keyrings/nodesource.gpg
     kubectl_version: latest
     gcm_version: latest
+    kube_tools_version: latest
     tool_tasks:
       docker: "{{ playbook_dir }}/tasks/docker.yml"
       doppler: "{{ playbook_dir }}/tasks/doppler.yml"
@@ -19,7 +20,14 @@
       terraform: "{{ playbook_dir }}/tasks/terraform.yml"
       nodejs: "{{ playbook_dir }}/tasks/nodejs.yml"
       kubectl: "{{ playbook_dir }}/tasks/kubectl.yml"
-    selected_tools: "{{ install_tools | default(tool_tasks.keys() | list, true) }}"
+      kube-tools: "{{ playbook_dir }}/tasks/kube-tools.yml"
+    selected_tools_raw: "{{ install_tools | default(tool_tasks.keys() | list, true) }}"
+    selected_tools: >-
+      {{
+        selected_tools_raw
+        if (selected_tools_raw is sequence and selected_tools_raw is not string)
+        else (selected_tools_raw | from_yaml)
+      }}
 
   tasks:
     - name: Show selected tools

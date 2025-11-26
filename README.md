@@ -62,6 +62,7 @@ If you omit `install_tools` (or use the `all` keyword), the playbook installs ev
 | `aws-cli`     | AWS CLI v2 (zip installer)                                          | Skips install if `aws --version` already present      |
 | `terraform`   | HashiCorp repo + Terraform binary                                   | `tf_hashicorp_gpg_url`, `tf_hashicorp_keyring_path`   |
 | `kubectl`     | kubectl binary from dl.k8s.io with checksum verification            | `kubectl_version` (`latest` by default)               |
+| `kube-tools`  | `kubectx` and `kubens` binaries from GitHub releases                | `kube_tools_version` (`latest` by default)            |
 | `nodejs`*     | NodeSource repo + Node.js 24.x (task referenced in playbook)        | `nodejs_version`, `nodesource_keyring_path`           |
 
 `*` The `nodejs` entry is wired in the playbook; ensure the corresponding task file exists before selecting it.
