@@ -1,0 +1,28 @@
+---
+- name: "[openvpn] Install repository signing key"
+  ansible.builtin.get_url:
+    url: https://packages.openvpn.net/packages-repo.gpg
+    dest: /etc/apt/keyrings/openvpn.asc
+    mode: '0644'
+
+- name: "[openvpn] Configure OpenVPN 3 apt repository"
+  ansible.builtin.apt_repository:
+    repo: "deb [signed-by=/etc/apt/keyrings/openvpn.asc] https://packages.openvpn.net/openvpn3/debian {{ ansible_lsb.codename }} main"
+    filename: openvpn-packages
+    state: present
+
+- name: "[openvpn] Install OpenVPN 3 client"
+  ansible.builtin.apt:
+    name: openvpn3
+    state: present
+    update_cache: yes
+
+- name: "[openvpn] Verify OpenVPN 3 installation"
+  ansible.builtin.command: openvpn3 version
+  register: openvpn3_version
+  changed_when: false
+
+- name: "[openvpn] Display OpenVPN 3 installation status"
+  ansible.builtin.debug:
+    msg: "OpenVPN 3 installed: {{ openvpn3_version.stdout_lines | default(['unknown']) | first }}"
+

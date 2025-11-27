@@ -12,26 +12,26 @@
 
 - name: "[docker] Check Docker keyring"
   ansible.builtin.stat:
-    path: "{{ docker_keyring_path }}"
+    path: /etc/apt/keyrings/docker.gpg
   register: docker_keyring_stat
 
 - name: "[docker] Download Docker GPG key"
   ansible.builtin.get_url:
-    url: "{{ docker_gpg_url }}"
+    url: https://download.docker.com/linux/ubuntu/gpg
     dest: /tmp/docker.gpg
     mode: '0644'
   when: not docker_keyring_stat.stat.exists
 
 - name: "[docker] Dearmor Docker GPG key to keyrings directory"
   ansible.builtin.command: >
-    gpg --dearmor -o {{ docker_keyring_path }} /tmp/docker.gpg
+    gpg --dearmor -o /etc/apt/keyrings/docker.gpg /tmp/docker.gpg
   args:
-    creates: "{{ docker_keyring_path }}"
+    creates: /etc/apt/keyrings/docker.gpg
   when: not docker_keyring_stat.stat.exists
 
 - name: "[docker] Add Docker apt repository"
   ansible.builtin.apt_repository:
-    repo: "deb [arch=amd64 signed-by={{ docker_keyring_path }}] https://download.docker.com/linux/ubuntu {{ ansible_lsb.codename }} stable"
+    repo: "deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu {{ ansible_lsb.codename }} stable"
     state: present
     filename: docker
 

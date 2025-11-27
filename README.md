@@ -56,14 +56,15 @@ If you omit `install_tools` (or use the `all` keyword), the playbook installs ev
 
 | Tool key      | What it installs                                                    | Notable vars / notes                                  |
 |---------------|---------------------------------------------------------------------|-------------------------------------------------------|
-| `docker`      | Docker Engine + Buildx + Compose plugin, enables service + group    | `docker_gpg_url`, `docker_keyring_path`               |
+| `docker`      | Docker Engine + Buildx + Compose plugin, enables service + group    | —                                                     |
 | `doppler`     | Doppler CLI via official shell installer                            | Idempotent via `creates=/usr/local/bin/doppler`       |
 | `git-tools`   | Configures git credential store, installs Git Credential Manager    | `gcm_version` (`latest` by default)                   |
 | `aws-cli`     | AWS CLI v2 (zip installer)                                          | Skips install if `aws --version` already present      |
-| `terraform`   | HashiCorp repo + Terraform binary                                   | `tf_hashicorp_gpg_url`, `tf_hashicorp_keyring_path`   |
+| `terraform`   | HashiCorp repo + Terraform binary                                   | —                                                     |
 | `kubectl`     | kubectl binary from dl.k8s.io with checksum verification            | `kubectl_version` (`latest` by default)               |
 | `kube-tools`  | `kubectx` and `kubens` binaries from GitHub releases                | `kube_tools_version` (`latest` by default)            |
-| `nodejs`*     | NodeSource repo + Node.js 24.x (task referenced in playbook)        | `nodejs_version`, `nodesource_keyring_path`           |
+| `openvpn`     | OpenVPN 3 CLI from packages.openvpn.net                             | —                                                     |
+| `nodejs`*     | NodeSource repo + Node.js 24.x (task referenced in playbook)        | `nodejs_version`                                      |
 
 `*` The `nodejs` entry is wired in the playbook; ensure the corresponding task file exists before selecting it.
 
@@ -73,7 +74,7 @@ You can override any of the vars above via `ansible-playbook ... -e 'kubectl_ver
 
 - **Permission errors**: the playbook runs with `become: yes`. Make sure your user can `sudo` without a password or enter it when prompted.
 - **Repository key issues**: rerun with `-vvv` to inspect which GPG download failed. The tasks only download keys when the keyring file is missing.
-- **Custom package mirrors**: adjust `docker_gpg_url`, `tf_hashicorp_gpg_url`, etc., or mirror the referenced key files internally.
+- **Custom package mirrors**: edit the relevant task files (e.g., `tasks/docker.yml`, `tasks/terraform.yml`) to point at your internal mirrors or mirrored key files.
 
 ## Contributing
 

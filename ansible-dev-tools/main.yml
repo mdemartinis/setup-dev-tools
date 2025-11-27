@@ -3,12 +3,7 @@
   hosts: localhost
   become: yes
   vars:
-    tf_hashicorp_gpg_url: https://apt.releases.hashicorp.com/gpg
-    tf_hashicorp_keyring_path: /usr/share/keyrings/hashicorp-archive-keyring.gpg
-    docker_gpg_url: https://download.docker.com/linux/ubuntu/gpg
-    docker_keyring_path: /etc/apt/keyrings/docker.gpg
     nodejs_version: "24"
-    nodesource_keyring_path: /etc/apt/keyrings/nodesource.gpg
     kubectl_version: latest
     gcm_version: latest
     kube_tools_version: latest
@@ -21,6 +16,7 @@
       nodejs: "{{ playbook_dir }}/tasks/nodejs.yml"
       kubectl: "{{ playbook_dir }}/tasks/kubectl.yml"
       kube-tools: "{{ playbook_dir }}/tasks/kube-tools.yml"
+      openvpn: "{{ playbook_dir }}/tasks/openvpn.yml"
     selected_tools_raw: "{{ install_tools | default(tool_tasks.keys() | list, true) }}"
     selected_tools: >-
       {{

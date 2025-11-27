@@ -1,26 +1,26 @@
 ---
 - name: "[terraform] Check HashiCorp keyring"
   ansible.builtin.stat:
-    path: "{{ tf_hashicorp_keyring_path }}"
+    path: /usr/share/keyrings/hashicorp-archive-keyring.gpg
   register: tf_keyring_stat
 
 - name: "[terraform] Download HashiCorp GPG key"
   ansible.builtin.get_url:
-    url: "{{ tf_hashicorp_gpg_url }}"
+    url: https://apt.releases.hashicorp.com/gpg
     dest: /tmp/hashicorp.gpg
     mode: '0644'
   when: not tf_keyring_stat.stat.exists
 
 - name: "[terraform] Dearmor the HashiCorp GPG key"
   ansible.builtin.command: >
-    gpg --dearmor -o {{ tf_hashicorp_keyring_path }} /tmp/hashicorp.gpg
+    gpg --dearmor -o /usr/share/keyrings/hashicorp-archive-keyring.gpg /tmp/hashicorp.gpg
   args:
-    creates: "{{ tf_hashicorp_keyring_path }}"
+    creates: /usr/share/keyrings/hashicorp-archive-keyring.gpg
   when: not tf_keyring_stat.stat.exists
 
 - name: "[terraform] Add HashiCorp apt repository"
   ansible.builtin.apt_repository:
-    repo: "deb [signed-by={{ tf_hashicorp_keyring_path }}] https://apt.releases.hashicorp.com {{ ansible_lsb.codename }} main"
+    repo: "deb [signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] https://apt.releases.hashicorp.com {{ ansible_lsb.codename }} main"
     state: present
     filename: hashicorp
 
